@@ -58,6 +58,6 @@ public class Carro {
     }
 
     public void cambiarDueno(Cliente nuevoDueno){
-        this.dueno = nuevoDueno;
+        setDueno(nuevoDueno);
     }
 }
