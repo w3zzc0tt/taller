@@ -64,6 +64,9 @@ public class Orden {
         this.estado = estado;
     }
 
+    public Carro getCarro() {
+        return carro;
+    }
 
     public void agregarLinea(LineaOrden linea) {
         try {
@@ -109,16 +112,79 @@ public class Orden {
     }
 
     public double calcularIVA() {
-        return 0.0;
+        try {
+            return calcularSubtotal() * IVA;
+        } catch (IllegalStateException e) {
+            throw new IllegalStateException("Error al calcular IVA: " + e.getMessage());
+        }
     }
 
     public double calcularTotal() {
-        return 0.0;
+        try {
+            return calcularSubtotal() + calcularIVA();
+        } catch (IllegalStateException e) {
+            throw new IllegalStateException("Error al calcular total: " + e.getMessage());
+        }
     }
 
     public void cambiarEstado(EstadoOrden nuevoEstado) {
+        try {
+            if (nuevoEstado == null) {
+                throw new IllegalArgumentException("El nuevo estado no puede ser nulo");
+            }
+            if (nuevoEstado == EstadoOrden.CANCELADA) {
+                cancelar();
+                return;
+            }
+            if (this.estado == null) {
+                throw new IllegalStateException("La orden no tiene un estado actual definido");
+            }
+            if (!esTransicionValida(this.estado, nuevoEstado)) {
+                throw new IllegalStateException(
+                        "Transición no permitida: de " + this.estado + " a " + nuevoEstado
+                );
+            }
+            this.estado = nuevoEstado;
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            throw new IllegalStateException("Error al cambiar estado: " + e.getMessage());
+        }
     }
 
     public void cancelar() {
+        try {
+            if (this.estado == EstadoOrden.LISTA || this.estado == EstadoOrden.ENTREGADA) {
+                throw new IllegalStateException(
+                        "No se puede cancelar una orden en estado " + this.estado
+                );
+            }
+            if (this.estado == EstadoOrden.CANCELADA) {
+                throw new IllegalStateException("La orden ya está cancelada");
+            }
+
+            if (lineas != null) {
+                for (LineaOrden linea : lineas) {
+                    if (linea == null) {
+                        throw new IllegalStateException("Existe una línea nula en la orden");
+                    }
+                    if (linea instanceof LineaRepuesto lr) {
+                        lr.getRepuesto().actualizarStock(lr.getCantUnidad());
+                    }
+                }
+            }
+
+            this.estado = EstadoOrden.CANCELADA;
+        } catch (IllegalStateException e) {
+            throw new IllegalStateException("Error al cancelar orden: " + e.getMessage());
+        }
     }
+
+    private boolean esTransicionValida(EstadoOrden actual, EstadoOrden siguiente) {
+        return switch (actual) {
+            case RECIBIDA -> siguiente == EstadoOrden.EN_PROCESO;
+            case EN_PROCESO -> siguiente == EstadoOrden.LISTA;
+            case LISTA -> siguiente == EstadoOrden.ENTREGADA;
+            case ENTREGADA, CANCELADA -> false;
+        };
+    }
+
 }

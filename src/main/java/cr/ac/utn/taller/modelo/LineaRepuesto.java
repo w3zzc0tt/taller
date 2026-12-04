@@ -16,4 +16,16 @@ public class LineaRepuesto extends LineaOrden {
     public double calcularSubTotal() {
         return cantUnidad * precioUnidad;
     }
+
+    public Repuesto getRepuesto() {
+        return repuesto;
+    }
+
+    public int getCantUnidad() {
+        return cantUnidad;
+    }
+
+    public double getPrecioUnidad() {
+        return precioUnidad;
+    }
 }
