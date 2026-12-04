@@ -48,4 +48,95 @@ class OrdenTest {
         assertEquals(totalEsperado, orden.calcularTotal(), 0.01);
     }
 
+    @Test
+    void descontarExistenciasAlAgregarLineaDeRepuesto() {
+        // 1. Preparar (Arrange)
+        Repuesto filtroAire = new Repuesto("REP-20", "Filtro de aire", 12000.0, 10);
+        Orden orden = new Orden(
+                "ORD-0002",
+                new Date(),
+                "61000 km",
+                "Cambio de filtro de aire",
+                EstadoOrden.RECIBIDA,
+                new ArrayList<>(),
+                null
+        );
+        LineaOrden lineaRepuesto = new LineaRepuesto("Filtro de aire", filtroAire, 3, filtroAire.getPrecioUnitario());
+
+        // 2. Actuar (Act)
+        orden.agregarLinea(lineaRepuesto);
+
+        // 3. Verificar (Assert)
+        assertEquals(7, filtroAire.getExistencias());
+    }
+
+    @Test
+    void devolverExistenciasAlQuitarLineaDeRepuesto() {
+        // 1. Preparar (Arrange)
+        Repuesto filtroAire = new Repuesto("REP-20", "Filtro de aire", 12000.0, 10);
+        Orden orden = new Orden(
+                "ORD-0003",
+                new Date(),
+                "61500 km",
+                "Cambio de filtro de aire",
+                EstadoOrden.RECIBIDA,
+                new ArrayList<>(),
+                null
+        );
+        LineaOrden lineaRepuesto = new LineaRepuesto("Filtro de aire", filtroAire, 3, filtroAire.getPrecioUnitario());
+        orden.agregarLinea(lineaRepuesto);
+        assertEquals(7, filtroAire.getExistencias());
+
+        // 2. Actuar (Act)
+        orden.quitarLinea(lineaRepuesto);
+
+        // 3. Verificar (Assert)
+        assertEquals(10, filtroAire.getExistencias());
+    }
+
+    @Test
+    void devolverExistenciasAlCancelarOrden() {
+        // 1. Preparar (Arrange)
+        Repuesto filtroAire = new Repuesto("REP-20", "Filtro de aire", 12000.0, 10);
+        Orden orden = new Orden(
+                "ORD-0003",
+                new Date(),
+                "61500 km",
+                "Cambio de filtro de aire",
+                EstadoOrden.RECIBIDA,
+                new ArrayList<>(),
+                null
+        );
+        LineaOrden lineaRepuesto = new LineaRepuesto("Filtro de aire", filtroAire, 4, filtroAire.getPrecioUnitario());
+        orden.agregarLinea(lineaRepuesto);
+        assertEquals(6, filtroAire.getExistencias());
+
+        // 2. Actuar (Act)
+        orden.cancelar();
+
+        // 3. Verificar (Assert)
+        assertEquals(EstadoOrden.CANCELADA, orden.getEstado());
+        assertEquals(10, filtroAire.getExistencias());
+    }
+
+    @Test
+    void rechazarTransicionDeEstadoInvalida() {
+        // 1. Preparar (Arrange)
+        Orden orden = new Orden(
+                "ORD-0005",
+                new Date(),
+                "63000 km",
+                "Revisión eléctrica",
+                EstadoOrden.RECIBIDA,
+                new ArrayList<>(),
+                null
+        );
+
+        // 2. Actuar y 3. Verificar (Act & Assert)
+        assertThrows(IllegalStateException.class,
+                () -> orden.cambiarEstado(EstadoOrden.ENTREGADA));
+
+        assertEquals(EstadoOrden.RECIBIDA, orden.getEstado());
+    }
+
 }
