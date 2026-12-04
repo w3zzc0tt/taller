@@ -70,12 +70,25 @@ public class Orden {
 
     public void agregarLinea(LineaOrden linea) {
         try {
-            if (this.estado == EstadoOrden.LISTA) {
-                throw new IllegalStateException("No se pueden agregar lineas a una orden lista");
-            }
             if (linea == null) {
                 throw new IllegalArgumentException("La linea no puede ser nula");
             }
+            if (this.estado != EstadoOrden.RECIBIDA && this.estado != EstadoOrden.EN_PROCESO) {
+                throw new IllegalStateException(
+                        "No se pueden agregar lineas a una orden en estado " + this.estado
+                );
+            }
+            if (lineas == null) {
+                throw new IllegalStateException("La lista de lineas no esta inicializada");
+            }
+
+            if (linea instanceof LineaRepuesto lr) {
+                if (lr.getRepuesto() == null) {
+                    throw new IllegalArgumentException("El repuesto de la linea no puede ser nulo");
+                }
+                lr.getRepuesto().actualizarStock(-lr.getCantUnidad());
+            }
+
             lineas.add(linea);
         } catch (IllegalArgumentException | IllegalStateException e) {
             throw new IllegalStateException("Error al agregar linea: " + e.getMessage());
@@ -84,12 +97,25 @@ public class Orden {
 
     public void quitarLinea(LineaOrden linea) {
         try {
-            if (this.estado == EstadoOrden.LISTA) {
-                throw new IllegalStateException("No se pueden quitar lineas de una orden lista");
+            if (linea == null) {
+                throw new IllegalArgumentException("La linea no puede ser nula");
             }
-            if (linea == null || !lineas.contains(linea)) {
+            if (this.estado != EstadoOrden.RECIBIDA && this.estado != EstadoOrden.EN_PROCESO) {
+                throw new IllegalStateException(
+                        "No se pueden quitar lineas a una orden en estado " + this.estado
+                );
+            }
+            if (lineas == null || !lineas.contains(linea)) {
                 throw new IllegalArgumentException("La linea no existe en la orden");
             }
+
+            if (linea instanceof LineaRepuesto lr) {
+                if (lr.getRepuesto() == null) {
+                    throw new IllegalArgumentException("El repuesto de la linea no puede ser nulo");
+                }
+                lr.getRepuesto().actualizarStock(lr.getCantUnidad());
+            }
+
             lineas.remove(linea);
         } catch (IllegalArgumentException | IllegalStateException e) {
             throw new IllegalStateException("Error al quitar linea: " + e.getMessage());
