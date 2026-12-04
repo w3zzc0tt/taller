@@ -18,19 +18,22 @@ public class Cuadrilla {
     public int getNumero() {
         return numero;
     }
-
     public List<Mecanico> getMecanicos() {
-        return mecanicos;
+        return new ArrayList<>(mecanicos);
     }
 
     public void agregarMecanico(Mecanico mecanico) {
         if (mecanico == null) {
             throw new IllegalArgumentException("El mecanico no puede ser nulo");
         }
+        if (mecanico.tieneCuadrilla()) {
+            throw new IllegalArgumentException("El mecanico ya pertenece a una cuadrilla");
+        }
         if (mecanicos.contains(mecanico)) {
             throw new IllegalArgumentException("El mecanico ya esta en la cuadrilla");
         }
         mecanicos.add(mecanico);
+        mecanico.settTieneCuadrilla(true);
     }
 
     public void eliminarMecanico(Mecanico mecanico) {
@@ -38,19 +41,28 @@ public class Cuadrilla {
             throw new IllegalArgumentException("El mecanico no existe en la cuadrilla");
         }
         mecanicos.remove(mecanico);
+        mecanico.settTieneCuadrilla(false);
     }
 
-    public void trasladarMecanico(int cOrigen, int cDestino, Mecanico mecanico) {
+    public void trasladarMecanico(Cuadrilla destino, Mecanico mecanico) {
         try {
-            if (this.numero != cOrigen) {
-                throw new IllegalArgumentException("Esta cuadrilla no corresponde al origen indicado");
+            if (destino == null) {
+                throw new IllegalArgumentException("La cuadrilla destino no puede ser nula");
             }
-            if (cOrigen == cDestino) {
+            if (this.numero == destino.getNumero()) {
                 throw new IllegalArgumentException("La cuadrilla de origen y destino no pueden ser iguales");
             }
             eliminarMecanico(mecanico);
+            destino.agregarMecanico(mecanico);
         } catch (IllegalArgumentException e) {
             throw new IllegalStateException("Error al trasladar mecanico: " + e.getMessage());
         }
+    }
+
+    public void deshacer() {
+        for (Mecanico m : mecanicos) {
+            m.settTieneCuadrilla(false);
+        }
+        mecanicos.clear();
     }
 }
