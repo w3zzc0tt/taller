@@ -24,6 +24,18 @@ public class Orden {
         this.carro = carro;
     }
 
+    public List<LineaOrden> getLineas() {
+        return lineas;
+    }
+
+    public void setLineas(List<LineaOrden> lineas) {
+        this.lineas = lineas;
+    }
+
+    public void setCarro(Carro carro) {
+        this.carro = carro;
+    }
+
     public String getnConsecutivo() {
         return nConsecutivo;
     }
@@ -44,28 +56,33 @@ public class Orden {
         return kilometraje;
     }
 
-    public void setKilometraje(String kilometraje) {
-        this.kilometraje = kilometraje;
-    }
-
     public String getProblema() {
         return problema;
-    }
-
-    public void setProblema(String problema) {
-        this.problema = problema;
     }
 
     public EstadoOrden getEstado() {
         return estado;
     }
 
-    public void setEstado(EstadoOrden estado) {
-        this.estado = estado;
-    }
 
     public Carro getCarro() {
         return carro;
+    }
+
+    public void modificarDatos(String kilometraje, String problema) {
+        // Solo se puede modificar mientras la orden está abierta
+        if (estado != EstadoOrden.RECIBIDA && estado != EstadoOrden.EN_PROCESO) {
+            throw new IllegalStateException("No se puede modificar una orden en estado " + estado);
+        }
+        if (kilometraje == null || kilometraje.isBlank()) {
+            throw new IllegalArgumentException("El kilometraje es obligatorio");
+        }
+        if (problema == null || problema.isBlank()) {
+            throw new IllegalArgumentException("La descripción del problema es obligatoria");
+        }
+        // Se asigna al final: si algo falla, la orden no queda modificada a medias
+        this.kilometraje = kilometraje.trim();
+        this.problema = problema.trim();
     }
 
     public void agregarLinea(LineaOrden linea) {

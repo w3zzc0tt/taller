@@ -15,6 +15,22 @@ public class LineaServicioExterno extends LineaOrden {
         this.costoProveedor = costoProveedor;
     }
 
+    public String getProveedor() {
+        return proveedor;
+    }
+
+    public void setProveedor(String proveedor) {
+        this.proveedor = proveedor;
+    }
+
+    public double getCostoProveedor() {
+        return costoProveedor;
+    }
+
+    public void setCostoProveedor(double costoProveedor) {
+        this.costoProveedor = costoProveedor;
+    }
+
     @Override
     public double calcularSubTotal() {
         try {
@@ -24,5 +40,8 @@ public class LineaServicioExterno extends LineaOrden {
             return costoProveedor + (costoProveedor * PORCENTAJE_RECARGO);
         } catch (IllegalArgumentException e) {
             throw new IllegalStateException(e.getMessage());
-        }    }
+        }
+
+
+    }
 }

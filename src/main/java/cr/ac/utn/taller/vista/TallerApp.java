@@ -10,23 +10,25 @@ import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
 import javafx.stage.Stage;
+import javafx.util.StringConverter;
 
 import java.text.NumberFormat;
 import java.util.*;
-import java.util.regex.Pattern;
 
 public class TallerApp extends Application {
-
-    // Validaciones con expresiones regulares antes de enviar al modelo
-    private static final Pattern REGEX_CEDULA = Pattern.compile("^\\d{9}$");
-    private static final Pattern REGEX_PLACA = Pattern.compile("^[A-Z]{2,3}-?\\d{3,4}$|^[A-Z0-9]{6,7}$");
-    private static final Pattern REGEX_CORREO = Pattern.compile("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$");
 
     private final NumberFormat moneda = NumberFormat.getCurrencyInstance(new Locale("es", "CR"));
 
     private BorderPane rootLayout;
+    private Taller taller;
     private Orden ordenActual;
-    private Carro carroActual;
+    private ComboBox<Cliente> cbCliente;
+    private ComboBox<Orden> cbOrden;
+    private TextField txtDescManoObra;
+    private TextField txtHoras;
+    private TextField txtDescServicio;
+    private TextField txtProveedor;
+    private TextField txtCosto;
     private ObservableList<LineaOrden> lineasObs;
     private ObservableList<Repuesto> repuestosObs;
 
@@ -34,9 +36,7 @@ public class TallerApp extends Application {
     private TextField txtConsecutivo;
     private TextField txtKilometraje;
     private TextField txtProblema;
-    private TextField txtCedula;
     private TextField txtPlaca;
-    private TextField txtCorreo;
     private ComboBox<EstadoOrden> cbEstado;
     private ComboBox<Repuesto> cbRepuesto;
     private TextField txtCantidad;
@@ -48,34 +48,15 @@ public class TallerApp extends Application {
 
     @Override
     public void start(Stage stage) {
-        repuestosObs = FXCollections.observableArrayList(
-                new Repuesto("REP-01", "Filtro de aceite", 8500.0, 15),
-                new Repuesto("REP-02", "Pastillas de freno delanteras", 24000.0, 8),
-                new Repuesto("REP-03", "Bujías de iridio (set)", 19500.0, 12),
-                new Repuesto("REP-04", "Aceite sintético 5W-30 (1L)", 11200.0, 20)
-        );
-
-        carroActual = new Carro("ABC-123", "Toyota", "Corolla", 2019, null);
-
-        List<LineaOrden> listaInicial = new ArrayList<>();
-        ordenActual = new Orden(
-                "ORD-001",
-                new Date(),
-                "62400",
-                "Cambio de aceite, filtro y revisión de frenos",
-                EstadoOrden.RECIBIDA,
-                listaInicial,
-                carroActual
-        );
-        lineasObs = FXCollections.observableArrayList(listaInicial);
+        taller = DatosPrueba.crearTaller();
+        repuestosObs = FXCollections.observableArrayList(taller.getStockRepuestos());
+        lineasObs = FXCollections.observableArrayList();
 
         rootLayout = new BorderPane();
         rootLayout.setTop(crearMenuBar());
         rootLayout.setCenter(crearVistaOrdenes());
 
-        actualizarTotales();
-
-        Scene scene = new Scene(rootLayout, 1020, 670);
+        Scene scene = new Scene(rootLayout, 1020, 720);
         stage.setTitle("Gestión de Taller - Órdenes");
         stage.setScene(scene);
         stage.show();
@@ -90,11 +71,9 @@ public class TallerApp extends Application {
         MenuItem itemConsultas = new MenuItem("Consultas");
 
         itemClientesVehiculos.setOnAction(e ->
-                rootLayout.setCenter(crearVistaPlaceholder("Clientes y Vehículos")));
+                rootLayout.setCenter(new VistaClientes(taller)));
         itemOrdenes.setOnAction(e -> {
             rootLayout.setCenter(crearVistaOrdenes());
-            refrescarStockLabel();
-            actualizarTotales();
         });
         itemMecanicosCuadrillas.setOnAction(e ->
                 rootLayout.setCenter(crearVistaPlaceholder("Mecánicos y Cuadrillas")));
@@ -125,48 +104,70 @@ public class TallerApp extends Application {
         gridDatos.setHgap(10);
         gridDatos.setVgap(8);
 
-        txtConsecutivo = new TextField(ordenActual.getnConsecutivo());
-        txtKilometraje = new TextField(ordenActual.getKilometraje());
-        txtProblema = new TextField(ordenActual.getProblema());
+        // --- Selección de un cliente existente y una de sus órdenes ---
+        cbCliente = new ComboBox<>(FXCollections.observableArrayList(taller.getClientes()));
+        cbCliente.setPromptText("Seleccione un cliente");
+        cbCliente.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(Cliente c) {
+                return c == null ? "" : c.getCedula() + " - " + c.getNombre();
+            }
 
+            @Override
+            public Cliente fromString(String texto) {
+                return null;
+            }
+        });
+        cbCliente.setOnAction(e -> cargarOrdenesDelCliente());
+
+        cbOrden = new ComboBox<>();
+        cbOrden.setPromptText("Seleccione una orden");
+        cbOrden.setPlaceholder(new Label("Este cliente no tiene órdenes"));
+        cbOrden.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(Orden o) {
+                return o == null ? "" : o.getnConsecutivo() + " - " + o.getCarro().getPlaca();
+            }
+
+            @Override
+            public Orden fromString(String texto) {
+                return null;
+            }
+        });
+        cbOrden.setOnAction(e -> mostrarOrden(cbOrden.getValue()));
+
+        txtConsecutivo = new TextField();
+        txtConsecutivo.setEditable(false);
+        txtPlaca = new TextField();
+        txtPlaca.setEditable(false);
+        txtKilometraje = new TextField();
+        txtProblema = new TextField();
         cbEstado = new ComboBox<>(FXCollections.observableArrayList(EstadoOrden.values()));
-        cbEstado.setValue(ordenActual.getEstado());
 
-        txtCedula = new TextField();
-        txtCedula.setPromptText("9 dígitos (ej: 207890456)");
-
-        txtPlaca = new TextField(carroActual != null ? carroActual.getPlaca() : "");
-        txtPlaca.setPromptText("Ej: ABC-123 o ABC123");
-
-        txtCorreo = new TextField();
-        txtCorreo.setPromptText("correo@dominio.com");
-
-        Button btnGuardarOrden = new Button("Guardar Datos y Estado");
+        Button btnGuardarOrden = new Button("Guardar Cambios");
         btnGuardarOrden.setOnAction(e -> guardarDatosOrden());
 
         Button btnCancelarOrden = new Button("Cancelar Orden");
         btnCancelarOrden.setOnAction(e -> cancelarOrdenActual());
 
-        gridDatos.add(new Label("Consecutivo:"), 0, 0);
-        gridDatos.add(txtConsecutivo, 1, 0);
-        gridDatos.add(new Label("Kilometraje:"), 2, 0);
-        gridDatos.add(txtKilometraje, 3, 0);
+        gridDatos.add(new Label("Cliente:"), 0, 0);
+        gridDatos.add(cbCliente, 1, 0);
+        gridDatos.add(new Label("Orden:"), 2, 0);
+        gridDatos.add(cbOrden, 3, 0);
 
-        gridDatos.add(new Label("Problema:"), 0, 1);
-        gridDatos.add(txtProblema, 1, 1);
-        gridDatos.add(new Label("Estado:"), 2, 1);
-        gridDatos.add(cbEstado, 3, 1);
+        gridDatos.add(new Label("Consecutivo:"), 0, 1);
+        gridDatos.add(txtConsecutivo, 1, 1);
+        gridDatos.add(new Label("Placa vehículo:"), 2, 1);
+        gridDatos.add(txtPlaca, 3, 1);
 
-        gridDatos.add(new Label("Cédula cliente:"), 0, 2);
-        gridDatos.add(txtCedula, 1, 2);
-        gridDatos.add(new Label("Placa vehículo:"), 2, 2);
-        gridDatos.add(txtPlaca, 3, 2);
+        gridDatos.add(new Label("Kilometraje:"), 0, 2);
+        gridDatos.add(txtKilometraje, 1, 2);
+        gridDatos.add(new Label("Estado:"), 2, 2);
+        gridDatos.add(cbEstado, 3, 2);
 
-        gridDatos.add(new Label("Correo cliente:"), 0, 3);
-        gridDatos.add(txtCorreo, 1, 3);
-
-        HBox accionesOrden = new HBox(10, btnGuardarOrden, btnCancelarOrden);
-        gridDatos.add(accionesOrden, 2, 3, 2, 1);
+        gridDatos.add(new Label("Problema:"), 0, 3);
+        gridDatos.add(txtProblema, 1, 3);
+        gridDatos.add(new HBox(10, btnGuardarOrden, btnCancelarOrden), 2, 3, 2, 1);
 
         // --- Agregar / quitar líneas de repuesto ---
         HBox barraLineas = new HBox(10);
@@ -193,9 +194,34 @@ public class TallerApp extends Application {
                 lblStockInfo,
                 new Label("Cant.:"),
                 txtCantidad,
-                btnAgregarLinea,
-                btnQuitarLinea
+                btnAgregarLinea
         );
+
+        // --- Mano de obra ---
+        txtDescManoObra = new TextField();
+        txtDescManoObra.setPromptText("Descripción del trabajo");
+        txtDescManoObra.setPrefWidth(280);
+        txtHoras = new TextField();
+        txtHoras.setPromptText("Horas");
+        txtHoras.setPrefWidth(80);
+        Button btnManoObra = new Button("Agregar Mano de Obra");
+        btnManoObra.setOnAction(e -> agregarManoObra());
+        HBox barraManoObra = new HBox(10, new Label("Mano de obra:"),
+                txtDescManoObra, txtHoras, btnManoObra);
+
+        // --- Servicio externo ---
+        txtDescServicio = new TextField();
+        txtDescServicio.setPromptText("Descripción del servicio");
+        txtDescServicio.setPrefWidth(280);
+        txtProveedor = new TextField();
+        txtProveedor.setPromptText("Proveedor");
+        txtCosto = new TextField();
+        txtCosto.setPromptText("Costo ₡");
+        txtCosto.setPrefWidth(100);
+        Button btnServicio = new Button("Agregar Servicio");
+        btnServicio.setOnAction(e -> agregarServicioExterno());
+        HBox barraServicio = new HBox(10, new Label("Servicio externo:"),
+                txtDescServicio, txtProveedor, txtCosto, btnServicio);
 
         // --- Tabla de líneas ---
         tablaLineas = new TableView<>(lineasObs);
@@ -209,6 +235,9 @@ public class TallerApp extends Application {
             if (linea instanceof LineaRepuesto lr && lr.getRepuesto() != null) {
                 return new SimpleStringProperty(lr.getRepuesto().getCodigo() + " - " + desc);
             }
+            if (linea instanceof LineaServicioExterno ls) {
+                return new SimpleStringProperty(desc + " (" + ls.getProveedor() + ")");
+            }
             return new SimpleStringProperty(desc != null ? desc : "");
         });
 
@@ -216,6 +245,9 @@ public class TallerApp extends Application {
         colCantidad.setCellValueFactory(cell -> {
             if (cell.getValue() instanceof LineaRepuesto lr) {
                 return new SimpleStringProperty(String.valueOf(lr.getCantUnidad()));
+            }
+            if (cell.getValue() instanceof LineaManoObra lm) {
+                return new SimpleStringProperty(lm.getHorasTrabajadas() + " h");
             }
             return new SimpleStringProperty("1");
         });
@@ -225,7 +257,13 @@ public class TallerApp extends Application {
             if (cell.getValue() instanceof LineaRepuesto lr) {
                 return new SimpleStringProperty(moneda.format(lr.getPrecioUnidad()));
             }
-            return new SimpleStringProperty(moneda.format(0));
+            if (cell.getValue() instanceof LineaManoObra lm) {
+                return new SimpleStringProperty(moneda.format(lm.getTARIFA_POR_HORA()));
+            }
+            if (cell.getValue() instanceof LineaServicioExterno ls) {
+                return new SimpleStringProperty(moneda.format(ls.getCostoProveedor()) + " + 15%");
+            }
+            return new SimpleStringProperty("");
         });
 
         TableColumn<LineaOrden, String> colSubtotal = new TableColumn<>("Subtotal Línea");
@@ -242,14 +280,119 @@ public class TallerApp extends Application {
 
         HBox panelTotales = new HBox(24, lblSubtotal, lblIva, lblTotal);
 
+        HBox barraQuitar = new HBox(btnQuitarLinea);
+
         contenedor.getChildren().addAll(
                 titulo,
                 gridDatos,
                 barraLineas,
+                barraManoObra,
+                barraServicio,
                 tablaLineas,
+                barraQuitar,
                 panelTotales
         );
+
+        // Al volver desde otra vista se conserva la orden que estaba abierta
+        if (ordenActual != null) {
+            Orden abierta = ordenActual;
+            cbCliente.setValue(abierta.getCarro().getDueno());
+            cargarOrdenesDelCliente();
+            cbOrden.setValue(abierta);
+        }
+        mostrarOrden(cbOrden.getValue());
         return contenedor;
+    }
+
+    private void cargarOrdenesDelCliente() {
+        Cliente cliente = cbCliente.getValue();
+        List<Orden> delCliente = new ArrayList<>();
+        for (Orden o : taller.getOrdenes()) {
+            if (o.getCarro().getDueno() == cliente) {
+                delCliente.add(o);
+            }
+        }
+        cbOrden.getItems().setAll(delCliente);
+        cbOrden.setValue(null);
+        mostrarOrden(null);
+    }
+
+    private void mostrarOrden(Orden orden) {
+        ordenActual = orden;
+        boolean hay = orden != null;
+        txtConsecutivo.setText(hay ? orden.getnConsecutivo() : "");
+        txtPlaca.setText(hay ? orden.getCarro().getPlaca() : "");
+        txtKilometraje.setText(hay ? orden.getKilometraje() : "");
+        txtProblema.setText(hay ? orden.getProblema() : "");
+        cbEstado.setValue(hay ? orden.getEstado() : null);
+        refrescarLineas();
+    }
+
+    private void refrescarLineas() {
+        if (ordenActual == null || ordenActual.getEstado() == EstadoOrden.CANCELADA) {
+            lineasObs.clear();
+        } else {
+            lineasObs.setAll(ordenActual.getLineas());
+        }
+        refrescarStockLabel();
+        actualizarTotales();
+    }
+
+    private boolean sinOrden() {
+        if (ordenActual == null) {
+            mostrarAlerta(Alert.AlertType.ERROR, "Sin orden",
+                    "Seleccione primero un cliente y una de sus órdenes.");
+            return true;
+        }
+        return false;
+    }
+
+    private double leerNumero(TextField campo, String nombre) {
+        try {
+            double valor = Double.parseDouble(campo.getText().trim().replace(',', '.'));
+            if (Double.isFinite(valor) && valor > 0) {
+                return valor;
+            }
+        } catch (NumberFormatException ex) {
+            // se informa abajo
+        }
+        throw new IllegalArgumentException(nombre + ": ingrese un número mayor que cero, sin separador de miles.");
+    }
+
+    private void agregarManoObra() {
+        if (sinOrden()) {
+            return;
+        }
+        try {
+            // El mecánico y sus horas reales se registran aparte de las horas cobradas
+            ordenActual.agregarLinea(new LineaManoObra(
+                    txtDescManoObra.getText().trim(), leerNumero(txtHoras, "Horas"), null));
+            txtDescManoObra.clear();
+            txtHoras.clear();
+            refrescarLineas();
+        } catch (IllegalStateException | IllegalArgumentException ex) {
+            mostrarAlerta(Alert.AlertType.ERROR, "Error al agregar mano de obra", ex.getMessage());
+        }
+    }
+
+    private void agregarServicioExterno() {
+        if (sinOrden()) {
+            return;
+        }
+        try {
+            String descripcion = txtDescServicio.getText().trim();
+            if (descripcion.isEmpty()) {
+                throw new IllegalArgumentException("La descripción es obligatoria");
+            }
+            ordenActual.agregarLinea(new LineaServicioExterno(
+                    descripcion, txtProveedor.getText().trim(), leerNumero(txtCosto, "Costo")));
+            txtDescServicio.clear();
+            txtProveedor.clear();
+            txtCosto.clear();
+            refrescarLineas();
+        } catch (IllegalStateException | IllegalArgumentException ex) {
+            mostrarAlerta(Alert.AlertType.ERROR, "Error al agregar servicio", ex.getMessage());
+        }
     }
 
     private void configurarComboRepuestos(ComboBox<Repuesto> combo) {
@@ -279,33 +422,14 @@ public class TallerApp extends Application {
     }
 
     private void guardarDatosOrden() {
-        String cedula = txtCedula.getText().trim();
-        String placa = txtPlaca.getText().trim().toUpperCase();
-        String correo = txtCorreo.getText().trim();
-
-        if (!REGEX_CEDULA.matcher(cedula).matches()) {
-            mostrarAlerta(Alert.AlertType.ERROR, "Validación",
-                    "La cédula debe tener exactamente 9 dígitos numéricos.");
+        if (sinOrden()) {
             return;
         }
-        if (!REGEX_PLACA.matcher(placa).matches()) {
-            mostrarAlerta(Alert.AlertType.ERROR, "Validación",
-                    "La placa no cumple con el formato esperado (ej: ABC-123 o ABC123).");
-            return;
-        }
-        if (!REGEX_CORREO.matcher(correo).matches()) {
-            mostrarAlerta(Alert.AlertType.ERROR, "Validación",
-                    "Ingrese un correo electrónico válido.");
-            return;
-        }
-
         try {
-            ordenActual.setnConsecutivo(txtConsecutivo.getText().trim());
-            ordenActual.setKilometraje(txtKilometraje.getText().trim());
-            ordenActual.setProblema(txtProblema.getText().trim());
-
-            if (ordenActual.getCarro() != null) {
-                ordenActual.getCarro().setPlaca(placa);
+            String km = txtKilometraje.getText().trim();
+            String problema = txtProblema.getText().trim();
+            if (!km.equals(ordenActual.getKilometraje()) || !problema.equals(ordenActual.getProblema())) {
+                ordenActual.modificarDatos(km, problema);
             }
 
             EstadoOrden estadoSeleccionado = cbEstado.getValue();
@@ -313,16 +437,19 @@ public class TallerApp extends Application {
                 ordenActual.cambiarEstado(estadoSeleccionado);
             }
 
-            actualizarTotales();
+            mostrarOrden(ordenActual);
             mostrarAlerta(Alert.AlertType.INFORMATION, "Confirmación",
-                    "Los datos y el estado de la orden se guardaron correctamente.");
+                    "Los cambios de la orden se guardaron correctamente.");
         } catch (IllegalStateException | IllegalArgumentException ex) {
-            cbEstado.setValue(ordenActual.getEstado());
+            mostrarOrden(ordenActual);
             mostrarAlerta(Alert.AlertType.ERROR, "Error en la orden", ex.getMessage());
         }
     }
 
     private void cancelarOrdenActual() {
+        if (sinOrden()) {
+            return;
+        }
         Alert confirmacion = new Alert(Alert.AlertType.CONFIRMATION);
         confirmacion.setTitle("Confirmar cancelación");
         confirmacion.setHeaderText("¿Desea cancelar la orden " + ordenActual.getnConsecutivo() + "?");
@@ -332,10 +459,7 @@ public class TallerApp extends Application {
         if (resultado.isPresent() && resultado.get() == ButtonType.OK) {
             try {
                 ordenActual.cancelar();
-                cbEstado.setValue(ordenActual.getEstado());
-                refrescarStockLabel();
-                tablaLineas.refresh();
-                actualizarTotales();
+                mostrarOrden(ordenActual);
                 mostrarAlerta(Alert.AlertType.INFORMATION, "Orden cancelada",
                         "La orden fue marcada como CANCELADA.");
             } catch (IllegalStateException ex) {
@@ -345,6 +469,9 @@ public class TallerApp extends Application {
     }
 
     private void agregarLineaDesdeVista() {
+        if (sinOrden()) {
+            return;
+        }
         Repuesto repuestoSel = cbRepuesto.getValue();
         String cantTexto = txtCantidad.getText().trim();
 
@@ -376,10 +503,8 @@ public class TallerApp extends Application {
                     repuestoSel.getPrecioUnitario()
             );
             ordenActual.agregarLinea(nuevaLinea);
-            lineasObs.add(nuevaLinea);
             txtCantidad.clear();
-            refrescarStockLabel();
-            actualizarTotales();
+            refrescarLineas();
             mostrarAlerta(Alert.AlertType.INFORMATION, "Línea agregada",
                     "Repuesto agregado y existencias actualizadas.");
         } catch (IllegalStateException | IllegalArgumentException ex) {
@@ -405,9 +530,7 @@ public class TallerApp extends Application {
         if (resultado.isPresent() && resultado.get() == ButtonType.OK) {
             try {
                 ordenActual.quitarLinea(seleccionada);
-                lineasObs.remove(seleccionada);
-                refrescarStockLabel();
-                actualizarTotales();
+                refrescarLineas();
                 mostrarAlerta(Alert.AlertType.INFORMATION, "Línea eliminada",
                         "La línea fue eliminada de la orden.");
             } catch (IllegalStateException | IllegalArgumentException ex) {
@@ -426,6 +549,12 @@ public class TallerApp extends Application {
     }
 
     private void actualizarTotales() {
+        if (ordenActual == null || ordenActual.getEstado() == EstadoOrden.CANCELADA) {
+            lblSubtotal.setText("Subtotal: -");
+            lblIva.setText("IVA (13%): -");
+            lblTotal.setText("Total: -");
+            return;
+        }
         try {
             lblSubtotal.setText("Subtotal: " + moneda.format(ordenActual.calcularSubtotal()));
             lblIva.setText("IVA (13%): " + moneda.format(ordenActual.calcularIVA()));
