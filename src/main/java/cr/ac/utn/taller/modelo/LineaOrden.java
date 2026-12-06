@@ -9,4 +9,11 @@ public abstract class LineaOrden {
 
     public abstract double calcularSubTotal();
 
+    public String getDescripcion() {
+        return descripcion;
+    }
+
+    public void setDescripcion(String descripcion) {
+        this.descripcion = descripcion;
+    }
 }
