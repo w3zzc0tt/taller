@@ -72,6 +72,10 @@ public class Taller {
     }
 
     // -- Gestión de carros --
+    public void agregarCarro(Taller taller, String placa, String marca, String modelo,
+                                     int anio, String cedula) {
+        taller.registrarCarro(new Carro(placa, marca, modelo, anio, taller.buscarCliente(cedula)));
+    }
 
     public void registrarCarro(Carro carro) {
         try {
