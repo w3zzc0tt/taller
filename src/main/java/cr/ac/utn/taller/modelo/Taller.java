@@ -9,14 +9,16 @@ public class Taller {
     private List<Carro> carros;
     private List<Orden> ordenes;
     private List<Repuesto> stockRepuestos;
-    private int contadorConsecutivo;
+    private List<Mecanico> mecanicos;
+    private List<Cuadrilla> cuadrillas;
 
     public Taller() {
         this.clientes = new ArrayList<>();
         this.carros = new ArrayList<>();
         this.ordenes = new ArrayList<>();
         this.stockRepuestos = new ArrayList<>();
-        this.contadorConsecutivo = 1;
+        this.mecanicos = new ArrayList<>();
+        this.cuadrillas = new ArrayList<>();
     }
 
     // -- Gestión de Clientes --
@@ -72,8 +74,9 @@ public class Taller {
     }
 
     // -- Gestión de carros --
+
     public void agregarCarro(Taller taller, String placa, String marca, String modelo,
-                                     int anio, String cedula) {
+                             int anio, String cedula) {
         taller.registrarCarro(new Carro(placa, marca, modelo, anio, taller.buscarCliente(cedula)));
     }
 
@@ -82,6 +85,10 @@ public class Taller {
             if (carro == null) {
                 throw new IllegalArgumentException("El carro no puede ser nulo");
             }
+            if (carro.getPlaca() == null || carro.getPlaca().trim().isEmpty()) {
+                throw new IllegalArgumentException("La placa del carro es obligatoria");
+            }
+            carro.setPlaca(carro.getPlaca().trim().toUpperCase());
             if (buscarCarro(carro.getPlaca()) != null) {
                 throw new IllegalArgumentException("Ya existe un carro con la placa " + carro.getPlaca());
             }
@@ -96,11 +103,50 @@ public class Taller {
             return null;
         }
         for (Carro c : carros) {
-            if (placa.equalsIgnoreCase(c.getPlaca())) {
+            if (placa.trim().equalsIgnoreCase(c.getPlaca())) {
                 return c;
             }
         }
         return null;
+    }
+
+    public void modificarCarro(Carro carro, String nuevaPlaca, String marca, String modelo,
+                               int anio, Cliente dueno) {
+        try {
+            if (carro == null) {
+                throw new IllegalArgumentException("Debe seleccionar un carro");
+            }
+            if (nuevaPlaca == null || nuevaPlaca.trim().isEmpty()) {
+                throw new IllegalArgumentException("La placa es obligatoria");
+            }
+            if (marca == null || marca.trim().isEmpty()) {
+                throw new IllegalArgumentException("La marca es obligatoria");
+            }
+            if (modelo == null || modelo.trim().isEmpty()) {
+                throw new IllegalArgumentException("El modelo es obligatorio");
+            }
+            if (anio <= 0) {
+                throw new IllegalArgumentException("El año no puede ser menor o igual a 0");
+            }
+            if (dueno == null) {
+                throw new IllegalArgumentException("El dueño es obligatorio");
+            }
+
+            String placaLimpia = nuevaPlaca.trim().toUpperCase();
+            for (Carro existente : carros) {
+                if (existente != carro && placaLimpia.equalsIgnoreCase(existente.getPlaca())) {
+                    throw new IllegalArgumentException("Ya existe otro carro con la placa " + placaLimpia);
+                }
+            }
+
+            carro.setPlaca(placaLimpia);
+            carro.setMarca(marca.trim());
+            carro.setModelo(modelo.trim());
+            carro.setAnio(anio);
+            carro.setDueno(dueno);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalStateException("Error al modificar carro: " + e.getMessage());
+        }
     }
 
     public void realizarTraspaso(String placa, String cedulaNuevoDueno) {
@@ -119,13 +165,26 @@ public class Taller {
         }
     }
 
+    public List<Carro> obtenerCarrosDeCliente(Cliente cliente) {
+        List<Carro> resultado = new ArrayList<>();
+        if (cliente == null) {
+            return resultado;
+        }
+        for (Carro c : carros) {
+            if (c != null && cliente.equals(c.getDueno())) {
+                resultado.add(c);
+            }
+        }
+        return resultado;
+    }
+
     public List<Carro> obtenerCarrosDeCliente(String cedula) {
         List<Carro> resultado = new ArrayList<>();
         if (cedula == null || cedula.trim().isEmpty()) {
             return resultado;
         }
         for (Carro c : carros) {
-            if (c.getDueno() != null && cedula.equalsIgnoreCase(c.getDueno().getCedula())) {
+            if (c.getDueno() != null && cedula.trim().equalsIgnoreCase(c.getDueno().getCedula())) {
                 resultado.add(c);
             }
         }
@@ -137,6 +196,26 @@ public class Taller {
     }
 
     // -- Gestión de órdenes --
+
+    public String generarSiguienteConsecutivo() {
+        try {
+            int maxNumero = 0;
+            for (Orden o : ordenes) {
+                if (o != null && o.getnConsecutivo() != null) {
+                    String digitos = o.getnConsecutivo().replaceAll("\\D+", "");
+                    if (!digitos.isEmpty()) {
+                        int valor = Integer.parseInt(digitos);
+                        if (valor > maxNumero) {
+                            maxNumero = valor;
+                        }
+                    }
+                }
+            }
+            return String.format("ORD-%04d", maxNumero + 1);
+        } catch (NumberFormatException e) {
+            throw new IllegalStateException("Error al calcular el siguiente consecutivo: " + e.getMessage());
+        }
+    }
 
     public Orden abrirOrden(String placa, Date fecha, String kilometraje, String problema) {
         try {
@@ -154,7 +233,7 @@ public class Taller {
                 throw new IllegalArgumentException("La descripción del problema es obligatoria");
             }
 
-            String consecutivo = String.format("ORD-%04d", contadorConsecutivo++);
+            String consecutivo = generarSiguienteConsecutivo();
             Orden nuevaOrden = new Orden(
                     consecutivo,
                     fecha,
@@ -166,7 +245,7 @@ public class Taller {
             );
             ordenes.add(nuevaOrden);
             return nuevaOrden;
-        } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException | IllegalStateException e) {
             throw new IllegalStateException("Error al abrir orden: " + e.getMessage());
         }
     }
@@ -200,6 +279,7 @@ public class Taller {
     public List<Orden> getOrdenes() {
         return new ArrayList<>(ordenes);
     }
+
     // -- Gestión de repuestos --
 
     public void agregarRepuesto(Repuesto repuesto) {
@@ -242,5 +322,129 @@ public class Taller {
 
     public List<Repuesto> getStockRepuestos() {
         return new ArrayList<>(stockRepuestos);
+    }
+
+    // -- Gestión de mecánicos y cuadrillas --
+
+    public void registrarMecanico(Mecanico mecanico) {
+        try {
+            if (mecanico == null) {
+                throw new IllegalArgumentException("El mecánico no puede ser nulo");
+            }
+            if (buscarMecanico(mecanico.getCodigo()) != null) {
+                throw new IllegalArgumentException("Ya existe un mecánico con el código " + mecanico.getCodigo());
+            }
+            mecanicos.add(mecanico);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalStateException("Error al registrar mecánico: " + e.getMessage());
+        }
+    }
+
+    public Mecanico buscarMecanico(String codigo) {
+        if (codigo == null || codigo.trim().isEmpty()) {
+            return null;
+        }
+        for (Mecanico m : mecanicos) {
+            if (codigo.trim().equalsIgnoreCase(m.getCodigo())) {
+                return m;
+            }
+        }
+        return null;
+    }
+
+    public void modificarMecanico(String codigo, String nombre, Especialidad especialidad, double costoXHora) {
+        try {
+            Mecanico mecanico = buscarMecanico(codigo);
+            if (mecanico == null) {
+                throw new IllegalArgumentException("No se encontró un mecánico con el código " + codigo);
+            }
+            if (nombre == null || nombre.trim().isEmpty()) {
+                throw new IllegalArgumentException("El nombre del mecánico es obligatorio");
+            }
+            if (especialidad == null) {
+                throw new IllegalArgumentException("La especialidad es obligatoria");
+            }
+            if (costoXHora < 0) {
+                throw new IllegalArgumentException("El costo por hora no puede ser negativo");
+            }
+            mecanico.setEspecialidad(especialidad);
+            mecanico.setCostoXHora(costoXHora);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalStateException("Error al modificar mecánico: " + e.getMessage());
+        }
+    }
+
+    public List<Mecanico> getMecanicos() {
+        return new ArrayList<>(mecanicos);
+    }
+
+    public Cuadrilla crearCuadrilla(int numero) {
+        try {
+            if (buscarCuadrilla(numero) != null) {
+                throw new IllegalArgumentException("Ya existe la cuadrilla #" + numero);
+            }
+            Cuadrilla nueva = new Cuadrilla(numero);
+            cuadrillas.add(nueva);
+            return nueva;
+        } catch (IllegalArgumentException e) {
+            throw new IllegalStateException("Error al crear cuadrilla: " + e.getMessage());
+        }
+    }
+
+    public Cuadrilla buscarCuadrilla(int numero) {
+        for (Cuadrilla c : cuadrillas) {
+            if (c.getNumero() == numero) {
+                return c;
+            }
+        }
+        return null;
+    }
+
+    public void agregarMecanicoACuadrilla(Cuadrilla cuadrilla, Mecanico mecanico) {
+        try {
+            if (cuadrilla == null) {
+                throw new IllegalArgumentException("Debe seleccionar una cuadrilla");
+            }
+            cuadrilla.agregarMecanico(mecanico);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalStateException("Error al agregar mecánico a cuadrilla: " + e.getMessage());
+        }
+    }
+
+    public void eliminarMecanicoDeCuadrilla(Cuadrilla cuadrilla, Mecanico mecanico) {
+        try {
+            if (cuadrilla == null) {
+                throw new IllegalArgumentException("Debe seleccionar una cuadrilla");
+            }
+            cuadrilla.eliminarMecanico(mecanico);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalStateException("Error al eliminar mecánico de cuadrilla: " + e.getMessage());
+        }
+    }
+
+    public void trasladarMecanico(Cuadrilla origen, Cuadrilla destino, Mecanico mecanico) {
+        try {
+            if (origen == null) {
+                throw new IllegalArgumentException("Debe seleccionar la cuadrilla de origen");
+            }
+            origen.trasladarMecanico(destino, mecanico);
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            throw new IllegalStateException("Error al trasladar mecánico: " + e.getMessage());
+        }
+    }
+
+    public void deshacerCuadrilla(Cuadrilla cuadrilla) {
+        try {
+            if (cuadrilla == null) {
+                throw new IllegalArgumentException("Debe seleccionar una cuadrilla");
+            }
+            cuadrilla.deshacer();
+        } catch (IllegalArgumentException e) {
+            throw new IllegalStateException("Error al deshacer cuadrilla: " + e.getMessage());
+        }
+    }
+
+    public List<Cuadrilla> getCuadrillas() {
+        return new ArrayList<>(cuadrillas);
     }
 }

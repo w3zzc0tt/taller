@@ -22,8 +22,11 @@ public class TallerApp extends Application {
     private BorderPane rootLayout;
     private Taller taller;
     private Orden ordenActual;
+    private boolean modoNuevaOrden = false;
+
     private ComboBox<Cliente> cbCliente;
     private ComboBox<Orden> cbOrden;
+    private ComboBox<Carro> cbCarro;
     private TextField txtDescManoObra;
     private TextField txtHoras;
     private TextField txtDescServicio;
@@ -36,7 +39,6 @@ public class TallerApp extends Application {
     private TextField txtConsecutivo;
     private TextField txtKilometraje;
     private TextField txtProblema;
-    private TextField txtPlaca;
     private ComboBox<EstadoOrden> cbEstado;
     private ComboBox<Repuesto> cbRepuesto;
     private TextField txtCantidad;
@@ -45,6 +47,7 @@ public class TallerApp extends Application {
     private Label lblSubtotal;
     private Label lblIva;
     private Label lblTotal;
+    private Button btnCrearOrden;
 
     @Override
     public void start(Stage stage) {
@@ -72,11 +75,10 @@ public class TallerApp extends Application {
 
         itemClientesVehiculos.setOnAction(e ->
                 rootLayout.setCenter(new VistaClientes(taller)));
-        itemOrdenes.setOnAction(e -> {
-            rootLayout.setCenter(crearVistaOrdenes());
-        });
+        itemOrdenes.setOnAction(e ->
+                rootLayout.setCenter(crearVistaOrdenes()));
         itemMecanicosCuadrillas.setOnAction(e ->
-                rootLayout.setCenter(crearVistaPlaceholder("Mecánicos y Cuadrillas")));
+                rootLayout.setCenter(new VistaMecanicosCuadrillas(taller)));
         itemConsultas.setOnAction(e ->
                 rootLayout.setCenter(crearVistaPlaceholder("Consultas")));
 
@@ -99,12 +101,10 @@ public class TallerApp extends Application {
         Label titulo = new Label("Gestión de Órdenes de Servicio");
         titulo.setStyle("-fx-font-size: 18px; -fx-font-weight: bold;");
 
-        // --- Datos de la orden, vehículo/cliente y validación ---
         GridPane gridDatos = new GridPane();
         gridDatos.setHgap(10);
         gridDatos.setVgap(8);
 
-        // --- Selección de un cliente existente y una de sus órdenes ---
         cbCliente = new ComboBox<>(FXCollections.observableArrayList(taller.getClientes()));
         cbCliente.setPromptText("Seleccione un cliente");
         cbCliente.setConverter(new StringConverter<>() {
@@ -118,7 +118,10 @@ public class TallerApp extends Application {
                 return null;
             }
         });
-        cbCliente.setOnAction(e -> cargarOrdenesDelCliente());
+        cbCliente.setOnAction(e -> {
+            cargarCarrosDelCliente();
+            cargarOrdenesDelCliente();
+        });
 
         cbOrden = new ComboBox<>();
         cbOrden.setPromptText("Seleccione una orden");
@@ -126,7 +129,11 @@ public class TallerApp extends Application {
         cbOrden.setConverter(new StringConverter<>() {
             @Override
             public String toString(Orden o) {
-                return o == null ? "" : o.getnConsecutivo() + " - " + o.getCarro().getPlaca();
+                if (o == null) {
+                    return "";
+                }
+                String placa = (o.getCarro() != null) ? o.getCarro().getPlaca() : "Sin placa";
+                return o.getnConsecutivo() + " - " + placa;
             }
 
             @Override
@@ -134,15 +141,43 @@ public class TallerApp extends Application {
                 return null;
             }
         });
-        cbOrden.setOnAction(e -> mostrarOrden(cbOrden.getValue()));
+        cbOrden.setOnAction(e -> {
+            if (cbOrden.getValue() != null) {
+                modoNuevaOrden = false;
+                mostrarOrden(cbOrden.getValue());
+            }
+        });
 
         txtConsecutivo = new TextField();
         txtConsecutivo.setEditable(false);
-        txtPlaca = new TextField();
-        txtPlaca.setEditable(false);
+        txtConsecutivo.setPromptText("Automático");
+
+        cbCarro = new ComboBox<>();
+        cbCarro.setPromptText("Seleccione un vehículo del cliente");
+        cbCarro.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(Carro c) {
+                if (c == null) {
+                    return "";
+                }
+                return c.getPlaca() + " - " + c.getMarca() + " " + c.getModelo();
+            }
+
+            @Override
+            public Carro fromString(String texto) {
+                return null;
+            }
+        });
+
         txtKilometraje = new TextField();
         txtProblema = new TextField();
         cbEstado = new ComboBox<>(FXCollections.observableArrayList(EstadoOrden.values()));
+
+        Button btnNuevaOrden = new Button("Nueva Orden");
+        btnNuevaOrden.setOnAction(e -> prepararNuevaOrden());
+
+        btnCrearOrden = new Button("Crear Orden");
+        btnCrearOrden.setOnAction(e -> crearOrdenNueva());
 
         Button btnGuardarOrden = new Button("Guardar Cambios");
         btnGuardarOrden.setOnAction(e -> guardarDatosOrden());
@@ -157,8 +192,8 @@ public class TallerApp extends Application {
 
         gridDatos.add(new Label("Consecutivo:"), 0, 1);
         gridDatos.add(txtConsecutivo, 1, 1);
-        gridDatos.add(new Label("Placa vehículo:"), 2, 1);
-        gridDatos.add(txtPlaca, 3, 1);
+        gridDatos.add(new Label("Vehículo:"), 2, 1);
+        gridDatos.add(cbCarro, 3, 1);
 
         gridDatos.add(new Label("Kilometraje:"), 0, 2);
         gridDatos.add(txtKilometraje, 1, 2);
@@ -167,9 +202,8 @@ public class TallerApp extends Application {
 
         gridDatos.add(new Label("Problema:"), 0, 3);
         gridDatos.add(txtProblema, 1, 3);
-        gridDatos.add(new HBox(10, btnGuardarOrden, btnCancelarOrden), 2, 3, 2, 1);
+        gridDatos.add(new HBox(8, btnNuevaOrden, btnCrearOrden, btnGuardarOrden, btnCancelarOrden), 2, 3, 2, 1);
 
-        // --- Agregar / quitar líneas de repuesto ---
         HBox barraLineas = new HBox(10);
         cbRepuesto = new ComboBox<>(repuestosObs);
         cbRepuesto.setPromptText("Seleccione un repuesto");
@@ -197,7 +231,6 @@ public class TallerApp extends Application {
                 btnAgregarLinea
         );
 
-        // --- Mano de obra ---
         txtDescManoObra = new TextField();
         txtDescManoObra.setPromptText("Descripción del trabajo");
         txtDescManoObra.setPrefWidth(280);
@@ -209,7 +242,6 @@ public class TallerApp extends Application {
         HBox barraManoObra = new HBox(10, new Label("Mano de obra:"),
                 txtDescManoObra, txtHoras, btnManoObra);
 
-        // --- Servicio externo ---
         txtDescServicio = new TextField();
         txtDescServicio.setPromptText("Descripción del servicio");
         txtDescServicio.setPrefWidth(280);
@@ -223,7 +255,6 @@ public class TallerApp extends Application {
         HBox barraServicio = new HBox(10, new Label("Servicio externo:"),
                 txtDescServicio, txtProveedor, txtCosto, btnServicio);
 
-        // --- Tabla de líneas ---
         tablaLineas = new TableView<>(lineasObs);
         tablaLineas.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
         VBox.setVgrow(tablaLineas, Priority.ALWAYS);
@@ -272,14 +303,12 @@ public class TallerApp extends Application {
 
         tablaLineas.getColumns().addAll(colDescripcion, colCantidad, colPrecioUnit, colSubtotal);
 
-        // --- Totales actualizados ---
         lblSubtotal = new Label();
         lblIva = new Label();
         lblTotal = new Label();
         lblTotal.setStyle("-fx-font-size: 15px; -fx-font-weight: bold;");
 
         HBox panelTotales = new HBox(24, lblSubtotal, lblIva, lblTotal);
-
         HBox barraQuitar = new HBox(btnQuitarLinea);
 
         contenedor.getChildren().addAll(
@@ -293,38 +322,143 @@ public class TallerApp extends Application {
                 panelTotales
         );
 
-        // Al volver desde otra vista se conserva la orden que estaba abierta
         if (ordenActual != null) {
             Orden abierta = ordenActual;
-            cbCliente.setValue(abierta.getCarro().getDueno());
-            cargarOrdenesDelCliente();
+            if (abierta.getCarro() != null) {
+                cbCliente.setValue(abierta.getCarro().getDueno());
+                cargarCarrosDelCliente();
+                cargarOrdenesDelCliente();
+            }
             cbOrden.setValue(abierta);
         }
         mostrarOrden(cbOrden.getValue());
         return contenedor;
     }
 
+    private void cargarCarrosDelCliente() {
+        Cliente cliente = cbCliente.getValue();
+        List<Carro> carrosCliente = taller.obtenerCarrosDeCliente(cliente);
+        cbCarro.getItems().setAll(carrosCliente);
+        cbCarro.getSelectionModel().clearSelection();
+        cbCarro.setValue(null);
+        cbCarro.setDisable(cliente == null);
+    }
+
+    private void prepararNuevaOrden() {
+        try {
+            modoNuevaOrden = true;
+            ordenActual = null;
+            cbOrden.getSelectionModel().clearSelection();
+            cbOrden.setValue(null);
+
+            txtConsecutivo.setText(taller.generarSiguienteConsecutivo());
+            txtConsecutivo.setEditable(false);
+
+            Cliente clienteSel = cbCliente.getValue();
+            cbCarro.getItems().setAll(taller.obtenerCarrosDeCliente(clienteSel));
+            cbCarro.getSelectionModel().clearSelection();
+            cbCarro.setValue(null);
+            cbCarro.setDisable(clienteSel == null);
+
+            txtKilometraje.clear();
+            txtProblema.clear();
+            cbEstado.setValue(EstadoOrden.RECIBIDA);
+            cbEstado.setDisable(true);
+            btnCrearOrden.setDisable(false);
+
+            lineasObs.clear();
+            actualizarTotales();
+        } catch (IllegalStateException ex) {
+            modoNuevaOrden = false;
+            mostrarAlerta(Alert.AlertType.ERROR, "Error de consecutivo", ex.getMessage());
+        }
+    }
+
+    private void crearOrdenNueva() {
+        try {
+            if (!modoNuevaOrden) {
+                throw new IllegalStateException("Primero presione 'Nueva Orden' para iniciar una orden.");
+            }
+            Cliente clienteSeleccionado = cbCliente.getValue();
+            if (clienteSeleccionado == null) {
+                throw new IllegalArgumentException("Debe seleccionar un cliente primero.");
+            }
+            Carro carroSeleccionado = cbCarro.getValue();
+            if (carroSeleccionado == null) {
+                throw new IllegalArgumentException("Debe seleccionar un vehículo del cliente.");
+            }
+            if (carroSeleccionado.getDueno() == null || !clienteSeleccionado.equals(carroSeleccionado.getDueno())) {
+                throw new IllegalArgumentException("El vehículo seleccionado no pertenece al cliente elegido.");
+            }
+
+            String consecutivoCalculado = taller.generarSiguienteConsecutivo();
+            txtConsecutivo.setText(consecutivoCalculado);
+
+            Orden creada = taller.abrirOrden(
+                    carroSeleccionado.getPlaca(),
+                    new Date(),
+                    txtKilometraje.getText().trim(),
+                    txtProblema.getText().trim()
+            );
+
+            modoNuevaOrden = false;
+            cbEstado.setDisable(false);
+            btnCrearOrden.setDisable(true);
+
+            cargarCarrosDelCliente();
+            cargarOrdenesDelCliente();
+            cbOrden.setValue(creada);
+            mostrarOrden(creada);
+            mostrarAlerta(Alert.AlertType.INFORMATION, "Orden creada",
+                    "Se creó la orden " + creada.getnConsecutivo() + " para el vehículo " + creada.getCarro().getPlaca() + ".");
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            txtConsecutivo.setText(taller.generarSiguienteConsecutivo());
+            mostrarAlerta(Alert.AlertType.ERROR, "Error al crear orden", ex.getMessage());
+        }
+    }
+
     private void cargarOrdenesDelCliente() {
         Cliente cliente = cbCliente.getValue();
         List<Orden> delCliente = new ArrayList<>();
-        for (Orden o : taller.getOrdenes()) {
-            if (o.getCarro().getDueno() == cliente) {
-                delCliente.add(o);
+        if (cliente != null) {
+            for (Orden o : taller.getOrdenes()) {
+                if (o.getCarro() != null && cliente.equals(o.getCarro().getDueno())) {
+                    delCliente.add(o);
+                }
             }
         }
         cbOrden.getItems().setAll(delCliente);
         cbOrden.setValue(null);
-        mostrarOrden(null);
+        if (!modoNuevaOrden) {
+            mostrarOrden(null);
+        }
     }
 
     private void mostrarOrden(Orden orden) {
+        if (modoNuevaOrden && orden == null) {
+            return;
+        }
         ordenActual = orden;
         boolean hay = orden != null;
+        txtConsecutivo.setEditable(false);
         txtConsecutivo.setText(hay ? orden.getnConsecutivo() : "");
-        txtPlaca.setText(hay ? orden.getCarro().getPlaca() : "");
+
+        if (hay && orden.getCarro() != null) {
+            Cliente dueno = orden.getCarro().getDueno();
+            cbCarro.getItems().setAll(taller.obtenerCarrosDeCliente(dueno));
+            cbCarro.setValue(orden.getCarro());
+            cbCarro.setDisable(false);
+        } else {
+            cbCarro.getItems().setAll(taller.obtenerCarrosDeCliente(cbCliente.getValue()));
+            cbCarro.setValue(null);
+            cbCarro.setDisable(cbCliente.getValue() == null);
+        }
+
         txtKilometraje.setText(hay ? orden.getKilometraje() : "");
         txtProblema.setText(hay ? orden.getProblema() : "");
+        cbEstado.setDisable(!hay);
         cbEstado.setValue(hay ? orden.getEstado() : null);
+        btnCrearOrden.setDisable(true);
         refrescarLineas();
     }
 
@@ -341,7 +475,7 @@ public class TallerApp extends Application {
     private boolean sinOrden() {
         if (ordenActual == null) {
             mostrarAlerta(Alert.AlertType.ERROR, "Sin orden",
-                    "Seleccione primero un cliente y una de sus órdenes.");
+                    "Seleccione primero un cliente y una de sus órdenes, o cree una orden nueva.");
             return true;
         }
         return false;
@@ -364,7 +498,6 @@ public class TallerApp extends Application {
             return;
         }
         try {
-            // El mecánico y sus horas reales se registran aparte de las horas cobradas
             ordenActual.agregarLinea(new LineaManoObra(
                     txtDescManoObra.getText().trim(), leerNumero(txtHoras, "Horas"), null));
             txtDescManoObra.clear();
@@ -426,6 +559,18 @@ public class TallerApp extends Application {
             return;
         }
         try {
+            Carro carroSel = cbCarro.getValue();
+            if (carroSel == null) {
+                throw new IllegalArgumentException("Debe seleccionar un vehículo.");
+            }
+            Cliente clienteSel = cbCliente.getValue();
+            if (clienteSel != null && carroSel.getDueno() != null && !clienteSel.equals(carroSel.getDueno())) {
+                throw new IllegalArgumentException("El vehículo seleccionado no pertenece al cliente actual.");
+            }
+            if (carroSel != ordenActual.getCarro()) {
+                ordenActual.setCarro(carroSel);
+            }
+
             String km = txtKilometraje.getText().trim();
             String problema = txtProblema.getText().trim();
             if (!km.equals(ordenActual.getKilometraje()) || !problema.equals(ordenActual.getProblema())) {
