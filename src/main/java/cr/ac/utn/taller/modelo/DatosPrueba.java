@@ -30,10 +30,25 @@ public class DatosPrueba {
         taller.agregarRepuesto(new Repuesto("REP-07", "Amortiguador trasero", 38000.0, 3));
         taller.agregarRepuesto(new Repuesto("REP-08", "Líquido de frenos", 4500.0, 18));
 
+        // Mecánicos y cuadrillas (el sexto queda sin cuadrilla, como un recién ingresado)
+        taller.registrarMecanico(new Mecanico("MEC-01", "Jorge Salazar", Especialidad.MOTOR, false, 6000));
+        taller.registrarMecanico(new Mecanico("MEC-02", "Pedro Vargas", Especialidad.FRENOS, false, 5500));
+        taller.registrarMecanico(new Mecanico("MEC-03", "Sofía Quesada", Especialidad.ELECTRICIDAD, false, 6500));
+        taller.registrarMecanico(new Mecanico("MEC-04", "Andrés Chaves", Especialidad.SUSPENSION, false, 5800));
+        taller.registrarMecanico(new Mecanico("MEC-05", "Marta Jiménez", Especialidad.GENERAL, false, 5000));
+        taller.registrarMecanico(new Mecanico("MEC-06", "Kevin Araya", Especialidad.GENERAL, false, 4800));
+        Cuadrilla cuadrilla1 = taller.crearCuadrilla(1);
+        Cuadrilla cuadrilla2 = taller.crearCuadrilla(2);
+        taller.agregarMecanicoACuadrilla(cuadrilla1, taller.buscarMecanico("MEC-01"));
+        taller.agregarMecanicoACuadrilla(cuadrilla1, taller.buscarMecanico("MEC-02"));
+        taller.agregarMecanicoACuadrilla(cuadrilla1, taller.buscarMecanico("MEC-03"));
+        taller.agregarMecanicoACuadrilla(cuadrilla2, taller.buscarMecanico("MEC-04"));
+        taller.agregarMecanicoACuadrilla(cuadrilla2, taller.buscarMecanico("MEC-05"));
+
         taller.abrirOrden("ABC-123", new Date(), "62400", "Cambio de aceite y revisión de frenos");
 
         Orden enProceso = taller.abrirOrden("BCD-234", new Date(), "88100", "Ruido en la suspensión");
-        enProceso.agregarLinea(new LineaManoObra("Revisión de suspensión", 2, null));
+        enProceso.agregarLinea(new LineaManoObra("Revisión de suspensión", 2, taller.buscarMecanico("MEC-04"), cuadrilla2));
         enProceso.cambiarEstado(EstadoOrden.EN_PROCESO);
 
         Orden lista = taller.abrirOrden("CDE-345", new Date(), "41000", "El motor se recalienta");
@@ -42,7 +57,7 @@ public class DatosPrueba {
         lista.cambiarEstado(EstadoOrden.LISTA);
 
         Orden entregada = taller.abrirOrden("FGH-678", new Date(), "120500", "No enciende");
-        entregada.agregarLinea(new LineaManoObra("Cambio de batería", 0.5, null));
+        entregada.agregarLinea(new LineaManoObra("Cambio de batería", 0.5, taller.buscarMecanico("MEC-03"), cuadrilla1));
         entregada.cambiarEstado(EstadoOrden.EN_PROCESO);
         entregada.cambiarEstado(EstadoOrden.LISTA);
         entregada.cambiarEstado(EstadoOrden.ENTREGADA);

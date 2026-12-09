@@ -29,6 +29,8 @@ public class TallerApp extends Application {
     private ComboBox<Carro> cbCarro;
     private TextField txtDescManoObra;
     private TextField txtHoras;
+    private ComboBox<Cuadrilla> cbCuadrilla;
+    private ComboBox<Mecanico> cbMecanico;
     private TextField txtDescServicio;
     private TextField txtProveedor;
     private TextField txtCosto;
@@ -237,10 +239,46 @@ public class TallerApp extends Application {
         txtHoras = new TextField();
         txtHoras.setPromptText("Horas");
         txtHoras.setPrefWidth(80);
+        txtDescManoObra.setPrefWidth(200);
+
+        cbCuadrilla = new ComboBox<>(FXCollections.observableArrayList(taller.getCuadrillas()));
+        cbCuadrilla.setPromptText("Cuadrilla");
+        cbCuadrilla.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(Cuadrilla c) {
+                return c == null ? "" : "Cuadrilla " + c.getNumero();
+            }
+
+            @Override
+            public Cuadrilla fromString(String texto) {
+                return null;
+            }
+        });
+        cbMecanico = new ComboBox<>();
+        cbMecanico.setPromptText("Mecánico");
+        cbMecanico.setPlaceholder(new Label("Seleccione una cuadrilla con mecánicos"));
+        cbMecanico.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(Mecanico m) {
+                return m == null ? "" : m.getCodigo() + " - " + m.getNombre();
+            }
+
+            @Override
+            public Mecanico fromString(String texto) {
+                return null;
+            }
+        });
+        // Solo se ofrecen los mecánicos de la cuadrilla elegida
+        cbCuadrilla.setOnAction(e -> {
+            Cuadrilla elegida = cbCuadrilla.getValue();
+            cbMecanico.setValue(null);
+            cbMecanico.getItems().setAll(elegida == null ? List.of() : elegida.getMecanicos());
+        });
+
         Button btnManoObra = new Button("Agregar Mano de Obra");
         btnManoObra.setOnAction(e -> agregarManoObra());
         HBox barraManoObra = new HBox(10, new Label("Mano de obra:"),
-                txtDescManoObra, txtHoras, btnManoObra);
+                txtDescManoObra, txtHoras, cbCuadrilla, cbMecanico, btnManoObra);
 
         txtDescServicio = new TextField();
         txtDescServicio.setPromptText("Descripción del servicio");
@@ -268,6 +306,16 @@ public class TallerApp extends Application {
             }
             if (linea instanceof LineaServicioExterno ls) {
                 return new SimpleStringProperty(desc + " (" + ls.getProveedor() + ")");
+            }
+            if (linea instanceof LineaManoObra lm) {
+                String detalle = "";
+                if (lm.getCuadrilla() != null) {
+                    detalle += "Cuadrilla " + lm.getCuadrilla().getNumero();
+                }
+                if (lm.getMecanico() != null) {
+                    detalle += (detalle.isEmpty() ? "" : " - ") + lm.getMecanico().getNombre();
+                }
+                return new SimpleStringProperty(detalle.isEmpty() ? desc : desc + " (" + detalle + ")");
             }
             return new SimpleStringProperty(desc != null ? desc : "");
         });
@@ -301,6 +349,9 @@ public class TallerApp extends Application {
         colSubtotal.setCellValueFactory(cell ->
                 new SimpleStringProperty(moneda.format(cell.getValue().calcularSubTotal())));
 
+        colDescripcion.setPrefWidth(430);
+        colCantidad.setPrefWidth(90);
+        colPrecioUnit.setPrefWidth(170);
         tablaLineas.getColumns().addAll(colDescripcion, colCantidad, colPrecioUnit, colSubtotal);
 
         lblSubtotal = new Label();
@@ -498,10 +549,16 @@ public class TallerApp extends Application {
             return;
         }
         try {
+            Cuadrilla cuadrilla = cbCuadrilla.getValue();
+            Mecanico mecanico = cbMecanico.getValue();
+            if (cuadrilla == null || mecanico == null) {
+                throw new IllegalArgumentException("Seleccione la cuadrilla y el mecánico que hizo el trabajo");
+            }
             ordenActual.agregarLinea(new LineaManoObra(
-                    txtDescManoObra.getText().trim(), leerNumero(txtHoras, "Horas"), null));
+                    txtDescManoObra.getText().trim(), leerNumero(txtHoras, "Horas"), mecanico, cuadrilla));
             txtDescManoObra.clear();
             txtHoras.clear();
+            cbCuadrilla.setValue(null);
             refrescarLineas();
         } catch (IllegalStateException | IllegalArgumentException ex) {
             mostrarAlerta(Alert.AlertType.ERROR, "Error al agregar mano de obra", ex.getMessage());

@@ -4,11 +4,17 @@ public class LineaManoObra extends LineaOrden {
     private final double TARIFA_POR_HORA = 12000f;
     private double horasTrabajadas;
     Mecanico mecanico;
+    private Cuadrilla cuadrilla;
 
-    public LineaManoObra(String descripcion, double horasTrabajadas, Mecanico mecanico) {
+    public LineaManoObra(String descripcion, double horasTrabajadas, Mecanico mecanico, Cuadrilla cuadrilla) {
         super(descripcion);
         this.horasTrabajadas = horasTrabajadas;
         this.mecanico = mecanico;
+        this.cuadrilla = cuadrilla;
+    }
+
+    public Cuadrilla getCuadrilla() {
+        return cuadrilla;
     }
 
     public double getTARIFA_POR_HORA() {

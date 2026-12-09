@@ -23,9 +23,9 @@ class OrdenTest {
                 new ArrayList<>(),
                 null
         );
-
+        Cuadrilla c1 = new Cuadrilla(1);
         // Mano de obra: 2 horas * 12000 = 24000
-        LineaOrden manoObra = new LineaManoObra("Revisión y ajuste", 2.0, null);
+        LineaOrden manoObra = new LineaManoObra("Revisión y ajuste", 2.0, null, c1);
 
         // Repuesto: 2 * 8000 = 16000
         LineaOrden repuesto = new LineaRepuesto("Cambio de bujías", bujia, 2, 8000.0);
