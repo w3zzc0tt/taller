@@ -15,8 +15,7 @@ class CuadrillaTest {
                 "MEC-01",
                 "Carlos Rojas",
                 Especialidad.values()[0],
-                false,
-                12000.0
+                false
         );
 
         origen.agregarMecanico(mecanico);
@@ -36,8 +35,8 @@ class CuadrillaTest {
     void deshacerCuadrillaLiberaMecanicosSinEliminarlos() {
         // 1. Preparar (Arrange)
         Cuadrilla cuadrilla = new Cuadrilla(1);
-        Mecanico m1 = new Mecanico("MEC-01", "Carlos Rojas", Especialidad.values()[0], false, 12000.0);
-        Mecanico m2 = new Mecanico("MEC-02", "Elena Vargas", Especialidad.values()[0], false, 12000.0);
+        Mecanico m1 = new Mecanico("MEC-01", "Carlos Rojas", Especialidad.values()[0], false);
+        Mecanico m2 = new Mecanico("MEC-02", "Elena Vargas", Especialidad.values()[0], false);
 
         cuadrilla.agregarMecanico(m1);
         cuadrilla.agregarMecanico(m2);
@@ -61,8 +60,7 @@ class CuadrillaTest {
                 "MEC-01",
                 "Carlos Rojas",
                 Especialidad.values()[0],
-                false,
-                12000.0
+                false
         );
 
         cuadrilla1.agregarMecanico(mecanico);
