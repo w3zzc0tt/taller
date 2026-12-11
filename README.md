@@ -6,8 +6,8 @@ Proyecto programado de ISW-321 (UTN). Sistema de escritorio en Java y JavaFX par
 
 | Nombre | Carné |
 |---|---|
-| _Completar: nombre completo (José Pablo)_ | _Completar_ |
-| _Completar: nombre completo (Pablo, usuario Pancito25)_ | _Completar_ |
+| _Completar: nombre completo (José Pablo)_ | 504650480 |
+| _Completar: nombre completo (Pablo, usuario Pancito25)_ | 208930296 |
 
 Repositorio: https://github.com/w3zzc0tt/taller
 
