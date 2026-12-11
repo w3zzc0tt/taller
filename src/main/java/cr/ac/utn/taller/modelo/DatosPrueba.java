@@ -31,12 +31,12 @@ public class DatosPrueba {
         taller.agregarRepuesto(new Repuesto("REP-08", "Líquido de frenos", 4500.0, 18));
 
         // Mecánicos y cuadrillas (el sexto queda sin cuadrilla, como un recién ingresado)
-        taller.registrarMecanico(new Mecanico("MEC-01", "Jorge Salazar", Especialidad.MOTOR, false, 6000));
-        taller.registrarMecanico(new Mecanico("MEC-02", "Pedro Vargas", Especialidad.FRENOS, false, 5500));
-        taller.registrarMecanico(new Mecanico("MEC-03", "Sofía Quesada", Especialidad.ELECTRICIDAD, false, 6500));
-        taller.registrarMecanico(new Mecanico("MEC-04", "Andrés Chaves", Especialidad.SUSPENSION, false, 5800));
-        taller.registrarMecanico(new Mecanico("MEC-05", "Marta Jiménez", Especialidad.GENERAL, false, 5000));
-        taller.registrarMecanico(new Mecanico("MEC-06", "Kevin Araya", Especialidad.GENERAL, false, 4800));
+        taller.registrarMecanico(new Mecanico("MEC-01", "Jorge Salazar", Especialidad.MOTOR, false));
+        taller.registrarMecanico(new Mecanico("MEC-02", "Pedro Vargas", Especialidad.FRENOS, false));
+        taller.registrarMecanico(new Mecanico("MEC-03", "Sofía Quesada", Especialidad.ELECTRICIDAD, false));
+        taller.registrarMecanico(new Mecanico("MEC-04", "Andrés Chaves", Especialidad.SUSPENSION, false));
+        taller.registrarMecanico(new Mecanico("MEC-05", "Marta Jiménez", Especialidad.GENERAL, false));
+        taller.registrarMecanico(new Mecanico("MEC-06", "Kevin Araya", Especialidad.GENERAL, false));
         Cuadrilla cuadrilla1 = taller.crearCuadrilla(1);
         Cuadrilla cuadrilla2 = taller.crearCuadrilla(2);
         taller.agregarMecanicoACuadrilla(cuadrilla1, taller.buscarMecanico("MEC-01"));
@@ -67,6 +67,4 @@ public class DatosPrueba {
 
         return taller;
     }
-
-
 }

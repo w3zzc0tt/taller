@@ -11,10 +11,18 @@ public class Orden {
     private EstadoOrden estado;
     private List<LineaOrden> lineas;
     private Carro carro;
+    private Cliente dueno;
 
     public static final double IVA = 0.13;
 
-    public Orden(String nConsecutivo, Date fecha, String kilometraje, String problema, EstadoOrden estado, List<LineaOrden> lineas, Carro carro) {
+    public Orden(String nConsecutivo, Date fecha, String kilometraje, String problema,
+                 EstadoOrden estado, List<LineaOrden> lineas, Carro carro) {
+        this(nConsecutivo, fecha, kilometraje, problema, estado, lineas, carro,
+                carro != null ? carro.getDueno() : null);
+    }
+
+    public Orden(String nConsecutivo, Date fecha, String kilometraje, String problema,
+                 EstadoOrden estado, List<LineaOrden> lineas, Carro carro, Cliente dueno) {
         this.nConsecutivo = nConsecutivo;
         this.fecha = fecha;
         this.kilometraje = kilometraje;
@@ -22,6 +30,7 @@ public class Orden {
         this.estado = estado;
         this.lineas = lineas;
         this.carro = carro;
+        this.dueno = dueno != null ? dueno : (carro != null ? carro.getDueno() : null);
     }
 
     public List<LineaOrden> getLineas() {
@@ -34,6 +43,14 @@ public class Orden {
 
     public void setCarro(Carro carro) {
         this.carro = carro;
+    }
+
+    public Cliente getDueno() {
+        return dueno != null ? dueno : (carro != null ? carro.getDueno() : null);
+    }
+
+    public void setDueno(Cliente dueno) {
+        this.dueno = dueno;
     }
 
     public String getnConsecutivo() {
@@ -63,7 +80,6 @@ public class Orden {
     public EstadoOrden getEstado() {
         return estado;
     }
-
 
     public Carro getCarro() {
         return carro;
@@ -229,5 +245,4 @@ public class Orden {
             case ENTREGADA, CANCELADA -> false;
         };
     }
-
 }

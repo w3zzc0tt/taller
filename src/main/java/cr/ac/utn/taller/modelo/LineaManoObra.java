@@ -1,9 +1,8 @@
 package cr.ac.utn.taller.modelo;
 
 public class LineaManoObra extends LineaOrden {
-    private final double TARIFA_POR_HORA = 12000f;
     private double horasTrabajadas;
-    Mecanico mecanico;
+    private Mecanico mecanico;
     private Cuadrilla cuadrilla;
 
     public LineaManoObra(String descripcion, double horasTrabajadas, Mecanico mecanico, Cuadrilla cuadrilla) {
@@ -17,8 +16,8 @@ public class LineaManoObra extends LineaOrden {
         return cuadrilla;
     }
 
-    public double getTARIFA_POR_HORA() {
-        return TARIFA_POR_HORA;
+    public double getCostoXHora() {
+        return mecanico != null ? mecanico.getCostoXHora() : 12000.0;
     }
 
     public double getHorasTrabajadas() {
@@ -43,7 +42,7 @@ public class LineaManoObra extends LineaOrden {
             if (horasTrabajadas < 0) {
                 throw new IllegalArgumentException("Horas reales invalidas");
             }
-            return horasTrabajadas * TARIFA_POR_HORA;
+            return horasTrabajadas * getCostoXHora();
         } catch (IllegalArgumentException e) {
             throw new IllegalStateException(e.getMessage());
         }

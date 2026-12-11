@@ -82,7 +82,7 @@ public class TallerApp extends Application {
         itemMecanicosCuadrillas.setOnAction(e ->
                 rootLayout.setCenter(new VistaMecanicosCuadrillas(taller)));
         itemConsultas.setOnAction(e ->
-                rootLayout.setCenter(crearVistaPlaceholder("Consultas")));
+                rootLayout.setCenter(new VistaConsultas(taller)));
 
         menuNavegacion.getItems().addAll(
                 itemClientesVehiculos,
@@ -337,7 +337,7 @@ public class TallerApp extends Application {
                 return new SimpleStringProperty(moneda.format(lr.getPrecioUnidad()));
             }
             if (cell.getValue() instanceof LineaManoObra lm) {
-                return new SimpleStringProperty(moneda.format(lm.getTARIFA_POR_HORA()));
+                return new SimpleStringProperty(moneda.format(lm.getCostoXHora()));
             }
             if (cell.getValue() instanceof LineaServicioExterno ls) {
                 return new SimpleStringProperty(moneda.format(ls.getCostoProveedor()) + " + 15%");
@@ -785,7 +785,6 @@ public class TallerApp extends Application {
         alert.showAndWait();
     }
 
-    public static void main(String[] args) {
-        launch(args);
+    public static void main(String[] args) {launch(args);
     }
 }

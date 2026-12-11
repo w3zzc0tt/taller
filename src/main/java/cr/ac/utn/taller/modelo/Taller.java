@@ -241,7 +241,8 @@ public class Taller {
                     problema.trim(),
                     EstadoOrden.RECIBIDA,
                     new ArrayList<>(),
-                    carro
+                    carro,
+                    carro.getDueno()
             );
             ordenes.add(nuevaOrden);
             return nuevaOrden;
@@ -352,7 +353,7 @@ public class Taller {
         return null;
     }
 
-    public void modificarMecanico(String codigo, String nombre, Especialidad especialidad, double costoXHora) {
+    public void modificarMecanico(String codigo, String nombre, Especialidad especialidad) {
         try {
             Mecanico mecanico = buscarMecanico(codigo);
             if (mecanico == null) {
@@ -364,12 +365,8 @@ public class Taller {
             if (especialidad == null) {
                 throw new IllegalArgumentException("La especialidad es obligatoria");
             }
-            if (costoXHora < 0) {
-                throw new IllegalArgumentException("El costo por hora no puede ser negativo");
-            }
             mecanico.setEspecialidad(especialidad);
-            mecanico.setCostoXHora(costoXHora);
-        } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException | IllegalStateException e) {
             throw new IllegalStateException("Error al modificar mecánico: " + e.getMessage());
         }
     }
@@ -442,6 +439,37 @@ public class Taller {
         } catch (IllegalArgumentException e) {
             throw new IllegalStateException("Error al deshacer cuadrilla: " + e.getMessage());
         }
+    }
+
+    public double calcularHorasRealesMecanico(Mecanico mecanico) {
+        try {
+            if (mecanico == null) {
+                throw new IllegalArgumentException("El mecánico no puede ser nulo");
+            }
+            double totalHoras = 0.0;
+            for (Orden o : ordenes) {
+                if (o != null && o.getEstado() != EstadoOrden.CANCELADA && o.getLineas() != null) {
+                    for (LineaOrden linea : o.getLineas()) {
+                        if (linea instanceof LineaManoObra lm && mecanico.equals(lm.getMecanico())) {
+                            totalHoras += lm.getHorasTrabajadas();
+                        }
+                    }
+                }
+            }
+            return totalHoras;
+        } catch (IllegalArgumentException e) {
+            throw new IllegalStateException("Error al calcular horas del mecánico: " + e.getMessage());
+        }
+    }
+
+    public List<Repuesto> obtenerRepuestosPorAgotarse() {
+        List<Repuesto> bajos = new ArrayList<>();
+        for (Repuesto r : stockRepuestos) {
+            if (r != null && r.getExistencias() < 5) {
+                bajos.add(r);
+            }
+        }
+        return bajos;
     }
 
     public List<Cuadrilla> getCuadrillas() {

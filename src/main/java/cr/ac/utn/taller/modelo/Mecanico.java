@@ -5,9 +5,9 @@ public class Mecanico {
     private String nombre;
     private Especialidad especialidad;
     private boolean tieneCuadrilla;
-    private double costoXHora;
+    private final double costoXHora = 12000.0;
 
-    public Mecanico(String codigo, String nombre, Especialidad especialidad, boolean tieneCuadrilla, double costoXHora) {
+    public Mecanico(String codigo, String nombre, Especialidad especialidad, boolean tieneCuadrilla) {
         try {
             if (codigo == null || codigo.trim().isEmpty()) {
                 throw new IllegalArgumentException("El codigo del mecanico es obligatorio");
@@ -18,14 +18,10 @@ public class Mecanico {
             if (especialidad == null) {
                 throw new IllegalArgumentException("La especialidad es obligatoria");
             }
-            if (costoXHora < 0) {
-                throw new IllegalArgumentException("El costo por hora no puede ser negativo");
-            }
             this.codigo = codigo;
             this.nombre = nombre;
             this.especialidad = especialidad;
             this.tieneCuadrilla = tieneCuadrilla;
-            this.costoXHora = costoXHora;
         } catch (IllegalArgumentException e) {
             throw new IllegalStateException("Error al crear mecanico: " + e.getMessage());
         }
@@ -44,10 +40,14 @@ public class Mecanico {
     }
 
     public void setEspecialidad(Especialidad especialidad) {
-        if (especialidad == null) {
-            throw new IllegalArgumentException("La especialidad no puede ser nula");
+        try {
+            if (especialidad == null) {
+                throw new IllegalArgumentException("La especialidad no puede ser nula");
+            }
+            this.especialidad = especialidad;
+        } catch (IllegalArgumentException e) {
+            throw new IllegalStateException("Error al actualizar especialidad: " + e.getMessage());
         }
-        this.especialidad = especialidad;
     }
 
     public boolean tieneCuadrilla() {
@@ -61,13 +61,4 @@ public class Mecanico {
     public double getCostoXHora() {
         return costoXHora;
     }
-
-    public void setCostoXHora(double costoXHora) {
-        if (costoXHora < 0) {
-            throw new IllegalArgumentException("El costo por hora no puede ser negativo");
-        }
-        this.costoXHora = costoXHora;
-    }
 }
-
-

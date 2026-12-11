@@ -24,7 +24,6 @@ public class VistaMecanicosCuadrillas extends VBox {
     private final TextField txtCodigo = new TextField();
     private final TextField txtNombre = new TextField();
     private final ComboBox<Especialidad> cbEspecialidad = new ComboBox<>();
-    private final TextField txtCostoHora = new TextField();
     private final Label lblEstadoCuadrillaMec = new Label("En cuadrilla: No");
     private final TableView<Mecanico> tablaMecanicos = new TableView<>();
 
@@ -55,7 +54,6 @@ public class VistaMecanicosCuadrillas extends VBox {
     private void configurarSeccionMecanicos() {
         txtCodigo.setPromptText("Código (ej. MEC-01)");
         txtNombre.setPromptText("Nombre completo");
-        txtCostoHora.setPromptText("Costo por hora ₡");
 
         cbEspecialidad.setItems(FXCollections.observableArrayList(Especialidad.values()));
         cbEspecialidad.setPromptText("Especialidad");
@@ -91,7 +89,7 @@ public class VistaMecanicosCuadrillas extends VBox {
         VBox bloque = new VBox(8);
         bloque.getChildren().addAll(
                 new Label("Mecánicos"),
-                new HBox(10, txtCodigo, txtNombre, cbEspecialidad, txtCostoHora, lblEstadoCuadrillaMec),
+                new HBox(10, txtCodigo, txtNombre, cbEspecialidad, lblEstadoCuadrillaMec),
                 new HBox(10, btnNuevo, btnRegistrar, btnModificar),
                 tablaMecanicos
         );
@@ -206,7 +204,6 @@ public class VistaMecanicosCuadrillas extends VBox {
         txtCodigo.setText(m == null ? "" : m.getCodigo());
         txtNombre.setText(m == null ? "" : m.getNombre());
         cbEspecialidad.setValue(m == null ? null : m.getEspecialidad());
-        txtCostoHora.setText(m == null ? "" : String.valueOf(m.getCostoXHora()));
         lblEstadoCuadrillaMec.setText("En cuadrilla: " + (m != null && m.tieneCuadrilla() ? "Sí" : "No"));
         txtCodigo.setEditable(m == null);
     }
@@ -216,7 +213,6 @@ public class VistaMecanicosCuadrillas extends VBox {
             String codigo = txtCodigo.getText().trim().toUpperCase();
             String nombre = txtNombre.getText().trim();
             Especialidad especialidad = cbEspecialidad.getValue();
-            String costoTexto = txtCostoHora.getText().trim().replace(',', '.');
 
             if (codigo.isEmpty()) {
                 throw new IllegalArgumentException("El código es obligatorio.");
@@ -228,20 +224,10 @@ public class VistaMecanicosCuadrillas extends VBox {
                 throw new IllegalArgumentException("Seleccione una especialidad.");
             }
 
-            double costoHora;
-            try {
-                costoHora = Double.parseDouble(costoTexto);
-            } catch (NumberFormatException ex) {
-                throw new IllegalArgumentException("Ingrese un costo por hora numérico válido.");
-            }
-            if (costoHora < 0) {
-                throw new IllegalArgumentException("El costo por hora no puede ser negativo.");
-            }
-
             if (esNuevo) {
-                taller.registrarMecanico(new Mecanico(codigo, nombre, especialidad, false, costoHora));
+                taller.registrarMecanico(new Mecanico(codigo, nombre, especialidad, false));
             } else {
-                taller.modificarMecanico(codigo, nombre, especialidad, costoHora);
+                taller.modificarMecanico(codigo, nombre, especialidad);
             }
 
             refrescarTodo();
